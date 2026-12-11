@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Parking Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body class="auth-page">
+<div class="auth-card">
+    <div class="text-center mb-4">
+        <div class="brand-icon mx-auto mb-3" style="width:54px;height:54px;font-size:1.5rem;">
+            <i class="bi bi-p-square-fill"></i>
+        </div>
+        <h4 class="fw-bold mb-1" style="color:#0b1c39;">Parking Management System</h4>
+        <p class="text-muted small mb-0">Smart Parking &amp; Vehicle Monitoring Portal</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, msg in messages %}
+                <div class="alert alert-{{ category }} py-2 small">{{ msg }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.login') }}">
+        <div class="mb-3">
+            <label class="form-label fw-semibold small">Username or Email</label>
+            <input type="text" id="loginUsername" name="username" class="form-control" placeholder="e.g. admin or aarav" required autofocus>
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-semibold small">Password</label>
+            <input type="password" id="loginPassword" name="password" class="form-control" placeholder="Enter password" required>
+        </div>
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="remember" id="rememberCheck">
+            <label class="form-check-label small" for="rememberCheck">Keep me signed in</label>
+        </div>
+        <button type="submit" class="btn btn-primary-brand w-100 py-2 mb-3">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+        </button>
+    </form>
+
+    <div class="bg-light border rounded-3 p-3 small mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-bold text-dark">Demo Credentials</span>
+            <div class="d-flex gap-1">
+                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" onclick="fillDemo('admin', 'admin123')">Use Admin</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="fillDemo('aarav', 'user123')">Use Driver</button>
+            </div>
+        </div>
+        <div><strong>Admin:</strong> <code>admin</code> / <code>admin123</code></div>
+        <div><strong>Standard User:</strong> <code>aarav</code> / <code>user123</code></div>
+    </div>
+
+    <div class="text-center small">
+        New driver? <a href="{{ url_for('auth.register') }}" class="fw-semibold text-decoration-none">Create an account</a>
+    </div>
+</div>
+<script>
+function fillDemo(user, pass) {
+    document.getElementById("loginUsername").value = user;
+    document.getElementById("loginPassword").value = pass;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Vehicle Management{% endblock %}
+{% block page_title %}Vehicle Management{% endblock %}
+{% block page_subtitle %}Register vehicles, prevent duplicate plates, and inspect parking history{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="modern-card p-3">
+            <h6 class="fw-bold mb-3"><i class="bi bi-car-front me-1 text-primary"></i>Register New Vehicle</h6>
+            <form method="POST">
+                <input type="hidden" name="action" value="create">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Registration Number</label>
+                    <input type="text" name="registration_number" class="form-control form-control-sm text-uppercase" placeholder="e.g. KA01AB9988" required>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Owner Name</label>
+                        <input type="text" name="owner_name" class="form-control form-control-sm" value="{{ current_user.full_name if not current_user.is_admin else '' }}" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Contact Number</label>
+                        <input type="text" name="owner_contact" class="form-control form-control-sm" value="{{ current_user.phone if not current_user.is_admin else '' }}" required>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Vehicle Category</label>
+                    <select name="vehicle_type" class="form-select form-select-sm" required>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat.replace('_', ' ').title() }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Model</label>
+                        <input type="text" name="vehicle_model" class="form-control form-control-sm" placeholder="e.g. Honda City">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Color</label>
+                        <input type="text" name="vehicle_color" class="form-control form-control-sm" placeholder="e.g. White">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary-brand btn-sm w-100">Register Vehicle</button>
+            </form>
+
+            <hr class="my-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-filetype-csv me-1 text-teal"></i>Bulk Import via CSV</h6>
+            <form method="POST" action="{{ url_for('vehicles.import_vehicles_csv') }}" enctype="multipart/form-data">
+                <div class="mb-2">
+                    <input type="file" name="csv_file" accept=".csv,text/csv" class="form-control form-control-sm" required>
+                    <div class="form-text small">Max 5 MB. Columns: <code>registration_number, owner_name, owner_contact, vehicle_type</code></div>
+                </div>
+                <button type="submit" class="btn btn-outline-primary btn-sm w-100">Upload &amp; Process CSV</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="modern-card p-3">
+            <form method="GET" class="row g-2 mb-3">
+                <div class="col-md-4">
+                    <input type="text" name="search" class="form-control form-control-sm" placeholder="Search plate, owner, model..." value="{{ filters.search }}">
+                </div>
+                <div class="col-md-3">
+                    <select name="category" class="form-select form-select-sm">
+                        <option value="">All Categories</option>
+                        {% for c in categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c.replace('_', ' ').title() }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="sort_by" class="form-select form-select-sm">
+                        <option value="newest" {% if filters.sort_by == 'newest' %}selected{% endif %}>Newest First</option>
+                        <option value="reg_asc" {% if filters.sort_by == 'reg_asc' %}selected{% endif %}>Plate (A-Z)</option>
+                        <option value="owner_asc" {% if filters.sort_by == 'owner_asc' %}selected{% endif %}>Owner (A-Z)</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Apply</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-hover table-sm align-middle mb-0">
+                    <thead>
+                        <tr><th>Plate</th><th>Owner</th><th>Category</th><th>Model / Color</th><th>Status</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for v in vehicles %}
+                        <tr>
+                            <td class="fw-bold"><a href="{{ url_for('vehicles.vehicle_detail', vehicle_id=v.id) }}" class="text-decoration-none">{{ v.registration_number }}</a></td>
+                            <td class="small">{{ v.owner_name }}<div class="text-muted">{{ v.owner_contact }}</div></td>
+                            <td class="small">{{ v.vehicle_type.replace('_', ' ').title() }}</td>
+                            <td class="small">{{ v.vehicle_model }} ({{ v.vehicle_color }})</td>
+                            <td>
+                                {% if v.vehicle_status == 'PARKED' %}
+                                    <span class="status-badge status-occupied">PARKED</span>
+                                {% else %}
+                                    <span class="status-badge status-available">{{ v.vehicle_status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <a href="{{ url_for('vehicles.vehicle_detail', vehicle_id=v.id) }}" class="btn btn-outline-info btn-sm py-0 px-2" title="History"><i class="bi bi-clock-history"></i></a>
+                                    <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" data-bs-toggle="modal" data-bs-target="#editVehModal{{ v.id }}" title="Edit"><i class="bi bi-pencil"></i></button>
+                                    <form method="POST" class="d-inline" onsubmit="return confirm('Delete vehicle {{ v.registration_number }}?');">
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="vehicle_id" value="{{ v.id }}">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2" title="Delete"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <div class="modal fade" id="editVehModal{{ v.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <form method="POST">
+                                        <div class="modal-header">
+                                            <h6 class="modal-title fw-bold">Edit {{ v.registration_number }}</h6>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <input type="hidden" name="action" value="update">
+                                            <input type="hidden" name="vehicle_id" value="{{ v.id }}">
+                                            <div class="mb-2"><label class="form-label small">Owner Name</label><input type="text" name="owner_name" class="form-control form-control-sm" value="{{ v.owner_name }}" required></div>
+                                            <div class="mb-2"><label class="form-label small">Contact</label><input type="text" name="owner_contact" class="form-control form-control-sm" value="{{ v.owner_contact }}" required></div>
+                                            <div class="mb-2">
+                                                <label class="form-label small">Category</label>
+                                                <select name="vehicle_type" class="form-select form-select-sm">
+                                                    {% for cat in categories %}<option value="{{ cat }}" {% if v.vehicle_type == cat %}selected{% endif %}>{{ cat.replace('_', ' ').title() }}</option>{% endfor %}
+                                                </select>
+                                            </div>
+                                            <div class="row g-2">
+                                                <div class="col-6"><label class="form-label small">Model</label><input type="text" name="vehicle_model" class="form-control form-control-sm" value="{{ v.vehicle_model }}"></div>
+                                                <div class="col-6"><label class="form-label small">Color</label><input type="text" name="vehicle_color" class="form-control form-control-sm" value="{{ v.vehicle_color }}"></div>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer"><button type="submit" class="btn btn-primary-brand btn-sm">Update Vehicle</button></div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">No vehicles found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

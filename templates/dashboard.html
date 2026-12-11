@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Operations Dashboard{% endblock %}
+{% block page_subtitle %}Live SQLite metrics, occupancy analytics, and recent gate activity{% endblock %}
+
+{% block content %}
+{% set k = metrics.kpis %}
+
+<!-- 12 Required KPI Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card kpi-navy">
+            <div class="kpi-label">Total Slots</div>
+            <div class="kpi-value" id="kpiTotalSlots">{{ k.total_slots }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card kpi-green">
+            <div class="kpi-label">Available Slots</div>
+            <div class="kpi-value text-success" id="kpiAvailableSlots">{{ k.available_slots }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card kpi-red">
+            <div class="kpi-label">Occupied Slots</div>
+            <div class="kpi-value text-danger" id="kpiOccupiedSlots">{{ k.occupied_slots }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card kpi-orange">
+            <div class="kpi-label">Reserved Slots</div>
+            <div class="kpi-value text-warning" id="kpiReservedSlots">{{ k.reserved_slots }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <div class="kpi-label">Maintenance</div>
+            <div class="kpi-value text-secondary" id="kpiMaintenanceSlots">{{ k.maintenance_slots }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card kpi-teal">
+            <div class="kpi-label">Occupancy %</div>
+            <div class="kpi-value text-info" id="kpiOccupancyPct">{{ k.occupancy_percentage }}%</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card kpi-navy">
+            <div class="kpi-label">Currently Parked</div>
+            <div class="kpi-value" id="kpiCurrentlyParked">{{ k.currently_parked }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card kpi-teal">
+            <div class="kpi-label">Entered Today</div>
+            <div class="kpi-value" id="kpiEnteredToday">{{ k.entered_today }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <div class="kpi-label">Exited Today</div>
+            <div class="kpi-value" id="kpiExitedToday">{{ k.exited_today }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card kpi-green">
+            <div class="kpi-label">Revenue Today</div>
+            <div class="kpi-value text-success" id="kpiRevenueToday">₹{{ "%.2f"|format(k.revenue_today) }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card kpi-teal">
+            <div class="kpi-label">Monthly Revenue</div>
+            <div class="kpi-value" id="kpiRevenueMonth">₹{{ "%.2f"|format(k.revenue_month) }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card kpi-orange">
+            <div class="kpi-label">Pending Payments</div>
+            <div class="kpi-value text-warning" id="kpiPendingPayments">₹{{ "%.2f"|format(k.pending_payments_amount) }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <div class="modern-card p-3 h-100">
+            <h6 class="fw-bold mb-3">Available vs Occupied Slots</h6>
+            <div style="height:250px;"><canvas id="slotStatusChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="modern-card p-3 h-100">
+            <h6 class="fw-bold mb-3">Parking Category Distribution</h6>
+            <div style="height:250px;"><canvas id="categoryChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="modern-card p-3 h-100">
+            <h6 class="fw-bold mb-3">Hourly Parking Occupancy Profile</h6>
+            <div style="height:250px;"><canvas id="hourlyOccupancyChart"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-5">
+        <div class="modern-card p-3 h-100">
+            <h6 class="fw-bold mb-3">Daily Vehicle Entry &amp; Exit (7 Days)</h6>
+            <div style="height:250px;"><canvas id="trafficChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="modern-card p-3 h-100">
+            <h6 class="fw-bold mb-3">Daily Revenue Trend (INR)</h6>
+            <div style="height:250px;"><canvas id="revenueTrendChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-3">
+        <div class="modern-card p-3 h-100">
+            <h6 class="fw-bold mb-3">Monthly Revenue Trend</h6>
+            <div style="height:250px;"><canvas id="monthlyRevenueChart"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<!-- Activity Feeds -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="modern-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Recent Vehicle Entries</h6>
+                {% if current_user.is_admin %}
+                <a href="{{ url_for('parking.vehicle_entry') }}" class="btn btn-sm btn-outline-primary">Gate Entry</a>
+                {% endif %}
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr><th>Ticket</th><th>Vehicle</th><th>Slot</th><th>Entry Time</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for rec in recent_entries %}
+                        <tr>
+                            <td><code>{{ rec.ticket_id }}</code></td>
+                            <td class="fw-semibold">{{ rec.vehicle.registration_number if rec.vehicle else '-' }}</td>
+                            <td>{{ rec.slot.slot_number if rec.slot else '-' }}</td>
+                            <td class="small">{{ rec.entry_time.strftime('%m-%d %H:%M') }}</td>
+                            <td><span class="status-badge status-{{ rec.record_status|lower }}">{{ rec.record_status }}</span></td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-muted text-center py-3">No recent entries.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="modern-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Recent Vehicle Exits</h6>
+                {% if current_user.is_admin %}
+                <a href="{{ url_for('parking.vehicle_exit') }}" class="btn btn-sm btn-outline-primary">Gate Exit</a>
+                {% endif %}
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr><th>Ticket</th><th>Vehicle</th><th>Duration</th><th>Fee</th><th>Exit Time</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for rec in recent_exits %}
+                        <tr>
+                            <td><code>{{ rec.ticket_id }}</code></td>
+                            <td class="fw-semibold">{{ rec.vehicle.registration_number if rec.vehicle else '-' }}</td>
+                            <td>{{ rec.duration_minutes or 0 }} min</td>
+                            <td class="fw-bold text-success">₹{{ "%.2f"|format(rec.final_fee or 0) }}</td>
+                            <td class="small">{{ rec.exit_time.strftime('%m-%d %H:%M') if rec.exit_time else '-' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-muted text-center py-3">No recent exits.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="modern-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Latest Reservations</h6>
+                <a href="{{ url_for('reservations.reservations') }}" class="small text-decoration-none">View all</a>
+            </div>
+            <ul class="list-group list-group-flush small">
+                {% for res in latest_reservations %}
+                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold">{{ res.vehicle.registration_number if res.vehicle else '-' }} → {{ res.slot.slot_number if res.slot else '-' }}</div>
+                        <div class="text-muted">{{ res.start_time.strftime('%Y-%m-%d %H:%M') }}</div>
+                    </div>
+                    <span class="status-badge status-{{ res.reservation_status|lower }}">{{ res.reservation_status }}</span>
+                </li>
+                {% else %}
+                <li class="list-group-item px-0 text-muted">No reservations yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="modern-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Recent Payments</h6>
+                <a href="{{ url_for('payments.payments') }}" class="small text-decoration-none">View all</a>
+            </div>
+            <ul class="list-group list-group-flush small">
+                {% for pay in recent_payments %}
+                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold">{{ pay.vehicle_registration }} ({{ pay.payment_method }})</div>
+                        <div class="text-muted">{{ pay.payment_reference }}</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold">₹{{ "%.2f"|format(pay.total_amount) }}</div>
+                        <span class="status-badge status-{{ pay.payment_status|lower }}">{{ pay.payment_status }}</span>
+                    </div>
+                </li>
+                {% else %}
+                <li class="list-group-item px-0 text-muted">No transactions recorded.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="modern-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Active Parking Alerts</h6>
+                {% if current_user.is_admin %}
+                <a href="{{ url_for('admin.alerts') }}" class="small text-decoration-none">Manage</a>
+                {% endif %}
+            </div>
+            <ul class="list-group list-group-flush small">
+                {% for al in open_alerts %}
+                <li class="list-group-item px-0">
+                    <div class="d-flex justify-content-between">
+                        <span class="fw-semibold text-danger">{{ al.alert_type.replace('_', ' ') }}</span>
+                        <span class="badge bg-warning text-dark">{{ al.severity }}</span>
+                    </div>
+                    <div class="text-muted mt-1">{{ al.description }}</div>
+                </li>
+                {% else %}
+                <li class="list-group-item px-0 text-success">No open parking alerts.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script id="dashboardChartData" type="application/json">{{ metrics.charts | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

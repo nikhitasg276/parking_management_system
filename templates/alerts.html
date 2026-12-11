@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Parking Alerts{% endblock %}
+{% block page_title %}Parking Alert &amp; Notification Center{% endblock %}
+{% block page_subtitle %}Deterministic rule-triggered operational alerts and resolution history{% endblock %}
+
+{% block content %}
+<div class="modern-card p-3 mb-3">
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <form method="GET" class="row g-2 flex-grow-1">
+            <div class="col-md-4"><input type="text" name="search" class="form-control form-control-sm" placeholder="Search code, vehicle, message..." value="{{ filters.search }}"></div>
+            <div class="col-md-3">
+                <select name="alert_type" class="form-select form-select-sm">
+                    <option value="">All Alert Types</option>
+                    {% for t in alert_types %}<option value="{{ t }}" {% if filters.alert_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="OPEN" {% if filters.status == 'OPEN' %}selected{% endif %}>OPEN</option>
+                    <option value="RESOLVED" {% if filters.status == 'RESOLVED' %}selected{% endif %}>RESOLVED</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-grid"><button type="submit" class="btn btn-outline-primary btn-sm">Filter</button></div>
+        </form>
+
+        <form method="POST" action="{{ url_for('admin.scan_alerts') }}">
+            <button type="submit" class="btn btn-primary-brand btn-sm"><i class="bi bi-shield-check me-1"></i>Run Rule Scan</button>
+        </form>
+    </div>
+</div>
+
+<div class="modern-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+                <tr><th>Alert ID</th><th>Type</th><th>Severity</th><th>Vehicle / Slot</th><th>Description</th><th>Timestamp</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                {% for al in alerts %}
+                <tr>
+                    <td><code>{{ al.alert_code }}</code></td>
+                    <td class="small fw-semibold">{{ al.alert_type }}</td>
+                    <td><span class="status-badge status-{{ al.severity|lower }}">{{ al.severity }}</span></td>
+                    <td class="small">{{ al.related_vehicle or '-' }} / {{ al.slot.slot_number if al.slot else '-' }}</td>
+                    <td class="small">{{ al.description }}</td>
+                    <td class="small">{{ al.alert_timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td><span class="status-badge status-{{ al.alert_status|lower }}">{{ al.alert_status }}</span></td>
+                    <td>
+                        {% if al.alert_status == 'OPEN' %}
+                        <form method="POST" action="{{ url_for('admin.resolve_alert', alert_id=al.id) }}">
+                            <button type="submit" class="btn btn-success btn-sm py-0 px-2">Resolve</button>
+                        </form>
+                        {% else %}
+                        <span class="small text-muted">By {{ al.resolved_by or 'System' }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No alerts matching current filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

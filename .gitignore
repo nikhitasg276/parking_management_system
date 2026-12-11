@@ -1,0 +1,26 @@
+# Python & Virtual Environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Secrets & Environment
+.env
+.env.local
+.env.*.local
+
+# Runtime Databases, Logs & Generated Reports
+instance/*.db
+instance/*.sqlite3
+logs/*.log
+generated_reports/*.pdf
+generated_reports/*.csv
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

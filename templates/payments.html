@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Billing &amp; Payments{% endblock %}
+{% block page_title %}Billing &amp; Payment Management{% endblock %}
+{% block page_subtitle %}Simulated payment settlement, refunds, and downloadable receipts{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="kpi-card kpi-green"><div class="kpi-label">Total Collected</div><div class="kpi-value text-success">₹{{ "%.2f"|format(totals.total_paid) }}</div></div></div>
+    <div class="col-md-3"><div class="kpi-card kpi-orange"><div class="kpi-label">Pending Payments</div><div class="kpi-value text-warning">₹{{ "%.2f"|format(totals.total_pending) }}</div></div></div>
+    <div class="col-md-3"><div class="kpi-card"><div class="kpi-label">Refunded Total</div><div class="kpi-value text-secondary">₹{{ "%.2f"|format(totals.total_refunded) }}</div></div></div>
+    <div class="col-md-3"><div class="kpi-card kpi-navy"><div class="kpi-label">Transactions</div><div class="kpi-value">{{ totals.transaction_count }}</div></div></div>
+</div>
+
+<div class="modern-card p-3">
+    <form method="GET" class="row g-2 mb-3">
+        <div class="col-md-5"><input type="text" name="search" class="form-control form-control-sm" placeholder="Search payment ref, plate, ticket, receipt..." value="{{ filters.search }}"></div>
+        <div class="col-md-4">
+            <select name="status" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                {% for st in payment_statuses %}<option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-grid"><button type="submit" class="btn btn-outline-primary btn-sm">Filter Transactions</button></div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+                <tr><th>Ref / Receipt</th><th>Vehicle</th><th>Ticket / Slot</th><th>Duration</th><th>Total</th><th>Method</th><th>Status</th><th>Date</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for p in payments %}
+                <tr>
+                    <td><code>{{ p.payment_reference }}</code>{% if p.receipt_number %}<div class="small text-muted">{{ p.receipt_number }}</div>{% endif %}</td>
+                    <td class="fw-bold">{{ p.vehicle_registration }}</td>
+                    <td class="small">{{ p.ticket_id or 'RESERVATION' }} • {{ p.slot_number or '-' }}</td>
+                    <td class="small">{{ p.duration_display }}</td>
+                    <td class="fw-bold">₹{{ "%.2f"|format(p.total_amount) }}</td>
+                    <td class="small">{{ p.payment_method }}</td>
+                    <td><span class="status-badge status-{{ p.payment_status|lower }}">{{ p.payment_status }}</span></td>
+                    <td class="small">{{ p.payment_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            {% if p.payment_status in ['PENDING', 'FAILED'] %}
+                            <form method="POST" action="{{ url_for('payments.process_payment', payment_id=p.id) }}" class="d-flex gap-1">
+                                <select name="payment_method" class="form-select form-select-sm py-0" style="width:90px;">
+                                    {% for m in payment_methods %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+                                </select>
+                                <button type="submit" class="btn btn-success btn-sm py-0 px-2">Pay</button>
+                            </form>
+                            {% endif %}
+                            {% if p.payment_status == 'PAID' %}
+                            <a href="{{ url_for('payments.view_receipt', payment_id=p.id) }}" class="btn btn-outline-dark btn-sm py-0 px-2">Receipt</a>
+                            {% if current_user.is_admin %}
+                            <form method="POST" action="{{ url_for('payments.refund_payment', payment_id=p.id) }}" onsubmit="return confirm('Refund ₹{{ p.total_amount }}?');">
+                                <button type="submit" class="btn btn-outline-warning btn-sm py-0 px-2">Refund</button>
+                            </form>
+                            {% endif %}
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="9" class="text-center text-muted py-4">No payment transactions found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

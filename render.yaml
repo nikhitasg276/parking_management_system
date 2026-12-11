@@ -1,0 +1,30 @@
+# Render Blueprint for Parking Management System (Flask + PostgreSQL Free/Starter)
+services:
+  - type: web
+    name: parking-management-system
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120 app:app
+    healthCheckPath: /health
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: FLASK_DEBUG
+        value: "false"
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        fromDatabase:
+          name: parking-db
+          property: connectionString
+
+databases:
+  - name: parking-db
+    plan: free
+    databaseName: parking_management
+    user: parking_admin

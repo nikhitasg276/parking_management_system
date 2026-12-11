@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Parking Analytics{% endblock %}
+{% block page_title %}Statistical Parking Analytics{% endblock %}
+{% block page_subtitle %}Powered by Pandas &amp; NumPy statistical computations (zero ML/AI){% endblock %}
+
+{% block content %}
+{% set s = analytics.summary %}
+
+<div class="modern-card p-3 mb-4">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Start Date</label>
+            <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">End Date</label>
+            <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date }}">
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary-brand btn-sm">Analyze Range</button>
+            <a href="{{ url_for('analytics.analytics') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Statistical KPI Grid -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="kpi-card kpi-navy"><div class="kpi-label">Total Vehicles Parked</div><div class="kpi-value">{{ s.total_vehicles_parked }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="kpi-card kpi-teal"><div class="kpi-label">Avg / Median Duration</div><div class="kpi-value">{{ s.avg_duration_minutes }} / {{ s.median_duration_minutes }}m</div></div></div>
+    <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Min / Max Duration</div><div class="kpi-value">{{ s.min_duration_minutes }} / {{ s.max_duration_minutes }}m</div></div></div>
+    <div class="col-6 col-md-3"><div class="kpi-card kpi-orange"><div class="kpi-label">Peak Parking Hour</div><div class="kpi-value fs-5">{{ s.peak_parking_hour }}</div></div></div>
+
+    <div class="col-6 col-md-3"><div class="kpi-card kpi-green"><div class="kpi-label">Total Parking Revenue</div><div class="kpi-value text-success">₹{{ "%.2f"|format(s.total_revenue) }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="kpi-card kpi-teal"><div class="kpi-label">Avg Revenue / Vehicle</div><div class="kpi-value">₹{{ "%.2f"|format(s.avg_revenue_per_vehicle) }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="kpi-card"><div class="kpi-label">Slot Utilization %</div><div class="kpi-value">{{ s.slot_utilization_percentage }}%</div></div></div>
+    <div class="col-6 col-md-3"><div class="kpi-card kpi-navy"><div class="kpi-label">Daily / Monthly Count</div><div class="kpi-value">{{ s.daily_vehicle_count }} / {{ s.monthly_vehicle_count }}</div></div></div>
+</div>
+
+<!-- Analytics Charts -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="modern-card p-3 h-100">
+            <h6 class="fw-bold mb-3">Peak Hours Arrival Distribution</h6>
+            <div style="height:260px;"><canvas id="analyticsHourlyChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="modern-card p-3 h-100">
+            <h6 class="fw-bold mb-3">Daily Revenue Trend</h6>
+            <div style="height:260px;"><canvas id="analyticsRevenueChart"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-5">
+        <div class="modern-card p-3 h-100">
+            <h6 class="fw-bold mb-3">Vehicle Category Distribution</h6>
+            <div style="height:250px;"><canvas id="analyticsCategoryChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="modern-card p-3 h-100">
+            <h6 class="fw-bold mb-3">Floor Capacity vs Historical Sessions</h6>
+            <div style="height:250px;"><canvas id="analyticsFloorChart"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<!-- Breakdown Tables -->
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="modern-card p-3 h-100">
+            <h6 class="fw-bold mb-2">Most Frequently Used Slots</h6>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Slot</th><th class="text-end">Sessions</th></tr></thead>
+                <tbody>
+                    {% for item in analytics.top_slots %}
+                    <tr><td class="fw-semibold">{{ item.slot_number }}</td><td class="text-end">{{ item.uses }}</td></tr>
+                    {% else %}
+                    <tr><td colspan="2" class="text-muted">No slot data.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="modern-card p-3 h-100">
+            <h6 class="fw-bold mb-2">Most Used Zones &amp; Reservations</h6>
+            <div class="small fw-semibold text-muted mb-1">Zone Usage</div>
+            <ul class="list-group list-group-flush small mb-3">
+                {% for z, cnt in analytics.zone_usage.items() %}
+                <li class="list-group-item px-0 d-flex justify-content-between"><span>{{ z }}</span><strong>{{ cnt }}</strong></li>
+                {% endfor %}
+            </ul>
+            <div class="small fw-semibold text-muted mb-1">Reservation Statistics ({{ analytics.reservation_stats.total }})</div>
+            <ul class="list-group list-group-flush small">
+                {% for st, cnt in analytics.reservation_stats.by_status.items() %}
+                <li class="list-group-item px-0 d-flex justify-content-between"><span>{{ st }}</span><strong>{{ cnt }}</strong></li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="modern-card p-3 h-100">
+            <h6 class="fw-bold mb-2">Payment Statistics ({{ analytics.payment_stats.total }})</h6>
+            <div class="small fw-semibold text-muted mb-1">By Status</div>
+            <ul class="list-group list-group-flush small mb-3">
+                {% for st, cnt in analytics.payment_stats.by_status.items() %}
+                <li class="list-group-item px-0 d-flex justify-content-between"><span>{{ st }}</span><strong>{{ cnt }}</strong></li>
+                {% endfor %}
+            </ul>
+            <div class="small fw-semibold text-muted mb-1">Paid Volume by Method</div>
+            <ul class="list-group list-group-flush small">
+                {% for m, amt in analytics.payment_stats.by_method.items() %}
+                <li class="list-group-item px-0 d-flex justify-content-between"><span>{{ m }}</span><strong>₹{{ "%.2f"|format(amt) }}</strong></li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script id="analyticsDataJson" type="application/json">{{ analytics | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

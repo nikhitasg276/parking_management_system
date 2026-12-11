@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Payment Receipt {{ payment.receipt_number or payment.payment_reference }}{% endblock %}
+{% block page_title %}Official Parking Receipt{% endblock %}
+
+{% block content %}
+<div class="modern-card p-4 mx-auto" style="max-width:650px;">
+    <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+        <div>
+            <h4 class="fw-bold mb-0" style="color:#0b1c39;">Parking Management System</h4>
+            <small class="text-muted">Automated Parking Billing &amp; Monitoring</small>
+        </div>
+        <div class="text-end">
+            <span class="status-badge status-{{ payment.payment_status|lower }}">{{ payment.payment_status }}</span>
+            <div class="small text-muted mt-1">{{ payment.payment_date.strftime('%Y-%m-%d %H:%M') }}</div>
+        </div>
+    </div>
+
+    <table class="table table-sm mb-4">
+        <tr><th>Receipt Number</th><td class="text-end fw-bold">{{ payment.receipt_number or 'PENDING' }}</td></tr>
+        <tr><th>Payment Reference</th><td class="text-end"><code>{{ payment.payment_reference }}</code></td></tr>
+        <tr><th>Vehicle Registration</th><td class="text-end fw-bold">{{ payment.vehicle_registration }}</td></tr>
+        <tr><th>Parking Ticket / Booking</th><td class="text-end">{{ payment.ticket_id or 'N/A' }}</td></tr>
+        <tr><th>Assigned Slot</th><td class="text-end">{{ payment.slot_number or '-' }}</td></tr>
+        <tr><th>Duration</th><td class="text-end">{{ payment.duration_display }}</td></tr>
+        <tr><th>Base Charge</th><td class="text-end">₹{{ "%.2f"|format(payment.base_amount) }}</td></tr>
+        <tr><th>Additional / Surcharges</th><td class="text-end">₹{{ "%.2f"|format(payment.additional_charges) }}</td></tr>
+        <tr><th>Discount Applied</th><td class="text-end text-success">-₹{{ "%.2f"|format(payment.discount_amount) }}</td></tr>
+        <tr><th>Payment Method</th><td class="text-end">{{ payment.payment_method }}</td></tr>
+        <tr class="table-light fs-5 fw-bold"><td>Total Paid</td><td class="text-end text-primary">₹{{ "%.2f"|format(payment.total_amount) }}</td></tr>
+    </table>
+
+    <div class="d-flex justify-content-between no-print">
+        <a href="{{ url_for('payments.payments') }}" class="btn btn-outline-secondary btn-sm">Back to Payments</a>
+        <button onclick="window.print()" class="btn btn-primary-brand btn-sm"><i class="bi bi-printer me-1"></i>Print / Save PDF</button>
+    </div>
+</div>
+{% endblock %}

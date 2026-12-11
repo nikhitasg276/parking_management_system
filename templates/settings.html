@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}Account &amp; Rule Engine Settings{% endblock %}
+{% block page_subtitle %}Update profile details or configure rule-based parking fees{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="modern-card p-3">
+            <h6 class="fw-bold mb-3">My Account Profile</h6>
+            <form method="POST">
+                <input type="hidden" name="form_type" value="profile">
+                <div class="mb-2"><label class="form-label small fw-semibold">Full Name</label><input type="text" name="full_name" class="form-control form-control-sm" value="{{ current_user.full_name }}" required></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Email Address</label><input type="email" name="email" class="form-control form-control-sm" value="{{ current_user.email }}" required></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Phone Number</label><input type="text" name="phone" class="form-control form-control-sm" value="{{ current_user.phone }}" required></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">New Password (leave blank to keep current)</label><input type="password" name="new_password" class="form-control form-control-sm" minlength="6"></div>
+                <button type="submit" class="btn btn-primary-brand btn-sm w-100">Save Profile</button>
+            </form>
+        </div>
+    </div>
+
+    {% if current_user.is_admin %}
+    <div class="col-lg-7">
+        <div class="modern-card p-3">
+            <h6 class="fw-bold mb-3">Rule-Based Pricing &amp; Alert Thresholds (INR)</h6>
+            <form method="POST">
+                <input type="hidden" name="form_type" value="pricing">
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm align-middle">
+                        <thead><tr><th>Category</th><th>1st Hour</th><th>Addl. Hour</th><th>Daily Max</th><th>Late Night</th></tr></thead>
+                        <tbody>
+                            {% for cat, vals in pricing_rules.items() %}
+                            <tr>
+                                <td class="small fw-bold">{{ cat.replace('_', ' ').title() }}</td>
+                                <td><input type="number" step="1" name="{{ cat }}_first_hour" class="form-control form-control-sm" value="{{ vals.first_hour }}"></td>
+                                <td><input type="number" step="1" name="{{ cat }}_additional_hour" class="form-control form-control-sm" value="{{ vals.additional_hour }}"></td>
+                                <td><input type="number" step="1" name="{{ cat }}_daily_max" class="form-control form-control-sm" value="{{ vals.daily_max }}"></td>
+                                <td><input type="number" step="1" name="{{ cat }}_late_night" class="form-control form-control-sm" value="{{ vals.late_night_surcharge }}"></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="row g-2 align-items-center mb-3">
+                    <div class="col-md-6">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="late_night_enabled" id="lnSwitch" {% if late_night_enabled %}checked{% endif %}>
+                            <label class="form-check-label small fw-semibold" for="lnSwitch">Enable Late-Night Surcharge (22:00–06:00)</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold mb-1">Overstay Alert Threshold (Hours)</label>
+                        <input type="number" min="1" max="72" name="overstay_threshold_hours" class="form-control form-control-sm" value="{{ overstay_threshold }}">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary-brand btn-sm">Save Pricing &amp; Rules</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

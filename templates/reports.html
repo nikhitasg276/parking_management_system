@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Parking Reports &amp; Exports{% endblock %}
+{% block page_subtitle %}Generate downloadable CSV (Pandas) and PDF (ReportLab + Matplotlib) reports{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="modern-card p-3">
+            <h6 class="fw-bold mb-3"><i class="bi bi-file-earmark-arrow-down me-1 text-primary"></i>Generate New Report</h6>
+            <form method="POST" action="{{ url_for('reports.generate_report') }}">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Report Type</label>
+                    <select name="report_type" class="form-select form-select-sm" required>
+                        {% for key, label in report_types.items() %}
+                        <option value="{{ key }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Export Format</label>
+                    <select name="file_format" class="form-select form-select-sm" required>
+                        <option value="pdf">PDF Document (with Charts &amp; Summary)</option>
+                        <option value="csv">CSV Spreadsheet (Pandas Data Export)</option>
+                    </select>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Start Date (Optional)</label>
+                        <input type="date" name="start_date" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">End Date (Optional)</label>
+                        <input type="date" name="end_date" class="form-control form-control-sm">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary-brand w-100">Generate &amp; Download</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="modern-card p-3">
+            <h6 class="fw-bold mb-3">Previously Generated Reports</h6>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Filename</th><th class="text-end">Download</th></tr></thead>
+                    <tbody>
+                        {% for fname in existing_files %}
+                        <tr>
+                            <td class="small"><code>{{ fname }}</code></td>
+                            <td class="text-end">
+                                <a href="{{ url_for('reports.download_report', filename=fname) }}" class="btn btn-outline-primary btn-sm py-0 px-2">Download</a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="2" class="text-center text-muted py-4">No reports generated yet. Use the form to create one.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

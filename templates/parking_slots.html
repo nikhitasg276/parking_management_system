@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}Parking Slots{% endblock %}
+{% block page_title %}Parking Slot Management{% endblock %}
+{% block page_subtitle %}Configure bays, categories, rates, and maintenance availability{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="kpi-card kpi-navy"><div class="kpi-label">Total Bays</div><div class="kpi-value">{{ summary.total }}</div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-card kpi-green"><div class="kpi-label">Available</div><div class="kpi-value text-success">{{ summary.available }}</div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-card kpi-red"><div class="kpi-label">Occupied</div><div class="kpi-value text-danger">{{ summary.occupied }}</div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-card kpi-orange"><div class="kpi-label">Reserved / Maint.</div><div class="kpi-value text-warning">{{ summary.reserved + summary.maintenance }}</div></div>
+    </div>
+</div>
+
+<div class="row g-3">
+    {% if current_user.is_admin %}
+    <div class="col-lg-4">
+        <div class="modern-card p-3">
+            <h6 class="fw-bold mb-3"><i class="bi bi-plus-square me-1 text-primary"></i>Create New Parking Slot</h6>
+            <form method="POST">
+                <input type="hidden" name="action" value="create">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Slot Number</label>
+                    <input type="text" name="slot_number" class="form-control form-control-sm" placeholder="e.g. B207" required>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Floor</label>
+                        <input type="text" name="parking_floor" class="form-control form-control-sm" value="F1" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Zone</label>
+                        <input type="text" name="parking_zone" class="form-control form-control-sm" value="Zone B" required>
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-7">
+                        <label class="form-label small fw-semibold">Vehicle Category</label>
+                        <select name="vehicle_category" class="form-select form-select-sm" required>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}">{{ cat.replace('_', ' ').title() }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-5">
+                        <label class="form-label small fw-semibold">Hourly Rate (₹)</label>
+                        <input type="number" step="1" min="1" name="hourly_rate" class="form-control form-control-sm" placeholder="Auto">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Notes</label>
+                    <input type="text" name="notes" class="form-control form-control-sm" placeholder="Optional bay notes">
+                </div>
+                <button type="submit" class="btn btn-primary-brand btn-sm w-100">Add Parking Slot</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="{% if current_user.is_admin %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="modern-card p-3">
+            <form method="GET" class="row g-2 mb-3">
+                <div class="col-md-3">
+                    <input type="text" name="search" class="form-control form-control-sm" placeholder="Search slot / zone..." value="{{ filters.search }}">
+                </div>
+                <div class="col-md-2">
+                    <select name="floor" class="form-select form-select-sm">
+                        <option value="">All Floors</option>
+                        {% for f in floors %}<option value="{{ f }}" {% if filters.floor == f %}selected{% endif %}>{{ f }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="zone" class="form-select form-select-sm">
+                        <option value="">All Zones</option>
+                        {% for z in zones %}<option value="{{ z }}" {% if filters.zone == z %}selected{% endif %}>{{ z }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="category" class="form-select form-select-sm">
+                        <option value="">All Categories</option>
+                        {% for c in categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c.replace('_', ' ').title() }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Filter</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-hover table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Slot</th><th>Floor / Zone</th><th>Category</th><th>Rate</th><th>Status</th><th>Current Vehicle</th>
+                            {% if current_user.is_admin %}<th>Actions</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for slot in slots %}
+                        <tr>
+                            <td class="fw-bold">{{ slot.slot_number }}</td>
+                            <td class="small">{{ slot.parking_floor }} / {{ slot.parking_zone }}</td>
+                            <td class="small">{{ slot.vehicle_category.replace('_', ' ').title() }}</td>
+                            <td>₹{{ "%.0f"|format(slot.hourly_rate) }}/hr</td>
+                            <td><span class="status-badge status-{{ slot.slot_status|lower }}">{{ slot.slot_status }}</span></td>
+                            <td>
+                                {% if slot.current_vehicle %}
+                                    <code>{{ slot.current_vehicle.registration_number }}</code>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            {% if current_user.is_admin %}
+                            <td>
+                                <div class="d-flex gap-1">
+                                    {% if slot.slot_status != 'OCCUPIED' %}
+                                    <form method="POST" class="d-inline">
+                                        <input type="hidden" name="action" value="maintenance">
+                                        <input type="hidden" name="slot_id" value="{{ slot.id }}">
+                                        <input type="hidden" name="enable" value="{{ 'false' if slot.slot_status == 'MAINTENANCE' else 'true' }}">
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2" title="Toggle Maintenance">
+                                            <i class="bi bi-wrench"></i>
+                                        </button>
+                                    </form>
+                                    <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2"
+                                            data-bs-toggle="modal" data-bs-target="#editSlotModal{{ slot.id }}" title="Edit Slot">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <form method="POST" class="d-inline" onsubmit="return confirm('Delete slot {{ slot.slot_number }}?');">
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="slot_id" value="{{ slot.id }}">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2" title="Delete Slot">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    <span class="text-muted small">In Use</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            {% endif %}
+                        </tr>
+
+                        {% if current_user.is_admin and slot.slot_status != 'OCCUPIED' %}
+                        <div class="modal fade" id="editSlotModal{{ slot.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <form method="POST">
+                                        <div class="modal-header">
+                                            <h6 class="modal-title fw-bold">Edit Slot {{ slot.slot_number }}</h6>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <input type="hidden" name="action" value="update">
+                                            <input type="hidden" name="slot_id" value="{{ slot.id }}">
+                                            <div class="row g-2 mb-2">
+                                                <div class="col-6">
+                                                    <label class="form-label small">Floor</label>
+                                                    <input type="text" name="parking_floor" class="form-control form-control-sm" value="{{ slot.parking_floor }}">
+                                                </div>
+                                                <div class="col-6">
+                                                    <label class="form-label small">Zone</label>
+                                                    <input type="text" name="parking_zone" class="form-control form-control-sm" value="{{ slot.parking_zone }}">
+                                                </div>
+                                            </div>
+                                            <div class="row g-2 mb-2">
+                                                <div class="col-6">
+                                                    <label class="form-label small">Hourly Rate (₹)</label>
+                                                    <input type="number" step="1" name="hourly_rate" class="form-control form-control-sm" value="{{ slot.hourly_rate }}">
+                                                </div>
+                                                <div class="col-6">
+                                                    <label class="form-label small">Status</label>
+                                                    <select name="slot_status" class="form-select form-select-sm">
+                                                        {% for st in statuses if st != 'OCCUPIED' %}
+                                                        <option value="{{ st }}" {% if slot.slot_status == st %}selected{% endif %}>{{ st }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <label class="form-label small">Notes</label>
+                                            <input type="text" name="notes" class="form-control form-control-sm" value="{{ slot.notes or '' }}">
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="submit" class="btn btn-primary-brand btn-sm">Save Changes</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

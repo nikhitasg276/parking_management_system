@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Vehicle Entry{% endblock %}
+{% block page_title %}Vehicle Entry Gate Console{% endblock %}
+{% block page_subtitle %}Deterministic slot allocation &amp; unique ticket generation{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="modern-card p-3">
+            <h6 class="fw-bold mb-3"><i class="bi bi-box-arrow-in-right me-1 text-success"></i>Log Vehicle Entry</h6>
+            <form method="POST">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Vehicle Registration Number</label>
+                    <input type="text" name="registration_number" list="knownVehiclesList" class="form-control text-uppercase" placeholder="e.g. KA01AB1234" required>
+                    <datalist id="knownVehiclesList">
+                        {% for v in registered_vehicles %}
+                        <option value="{{ v.registration_number }}">{{ v.owner_name }} ({{ v.vehicle_type }})</option>
+                        {% endfor %}
+                    </datalist>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Owner Name</label>
+                        <input type="text" name="owner_name" class="form-control form-control-sm" placeholder="Full Name" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Contact Number</label>
+                        <input type="text" name="owner_contact" class="form-control form-control-sm" placeholder="10-digit mobile" required>
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Vehicle Category</label>
+                        <select name="vehicle_category" class="form-select form-select-sm" required>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}">{{ cat.replace('_', ' ').title() }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Preferred Zone</label>
+                        <select name="preferred_zone" class="form-select form-select-sm">
+                            <option value="">Auto-Select Best Zone</option>
+                            {% for z in zones %}
+                            <option value="{{ z }}">{{ z }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Entry Date &amp; Time</label>
+                    <input type="datetime-local" name="entry_time" class="form-control form-control-sm" value="{{ now_iso }}">
+                </div>
+                <button type="submit" class="btn btn-primary-brand w-100">Allocate Slot &amp; Confirm Entry</button>
+            </form>
+
+            {% if created_record %}
+            <div class="alert alert-success mt-3 mb-0">
+                <div class="fw-bold">Ticket Generated: {{ created_record.ticket_id }}</div>
+                <div class="small">Vehicle <strong>{{ created_record.vehicle.registration_number }}</strong> → Slot <strong>{{ created_record.slot.slot_number }}</strong> ({{ created_record.slot.parking_floor }}, {{ created_record.slot.parking_zone }})</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="modern-card p-3 mb-3">
+            <h6 class="fw-bold mb-2">Live Category Availability</h6>
+            <div class="row g-2">
+                {% for cat, stats in summary.by_category.items() %}
+                <div class="col-6 col-md-4">
+                    <div class="border rounded-3 p-2 bg-light small">
+                        <div class="fw-semibold">{{ cat.replace('_', ' ').title() }}</div>
+                        <div class="text-success fw-bold">{{ stats.available }} / {{ stats.total }} free</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="modern-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Currently Parked Vehicles ({{ active_records|length }})</h6>
+                <a href="{{ url_for('parking.vehicle_exit') }}" class="btn btn-sm btn-outline-danger">Go to Vehicle Exit</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Ticket ID</th><th>Vehicle</th><th>Category</th><th>Slot</th><th>Entry Time</th></tr></thead>
+                    <tbody>
+                        {% for rec in active_records %}
+                        <tr>
+                            <td><code>{{ rec.ticket_id }}</code></td>
+                            <td class="fw-bold">{{ rec.vehicle.registration_number }}</td>
+                            <td class="small">{{ rec.vehicle.vehicle_type.replace('_', ' ').title() }}</td>
+                            <td><span class="badge bg-danger">{{ rec.slot.slot_number }}</span></td>
+                            <td class="small">{{ rec.entry_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">No active parked vehicles.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

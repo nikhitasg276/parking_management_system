@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Users &amp; Accounts{% endblock %}
+{% block page_title %}Users, Roles &amp; Audit Logs{% endblock %}
+{% block page_subtitle %}Role-based access control and immutable operation history{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <div class="modern-card p-3">
+            <h6 class="fw-bold mb-3"><i class="bi bi-person-plus me-1 text-primary"></i>Create Account</h6>
+            <form method="POST">
+                <input type="hidden" name="action" value="create">
+                <div class="mb-2"><label class="form-label small fw-semibold">Full Name</label><input type="text" name="full_name" class="form-control form-control-sm" required></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small fw-semibold">Username</label><input type="text" name="username" class="form-control form-control-sm" required></div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Role</label>
+                        <select name="role" class="form-select form-select-sm"><option value="USER">USER</option><option value="ADMIN">ADMIN</option></select>
+                    </div>
+                </div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Email</label><input type="email" name="email" class="form-control form-control-sm" required></div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6"><label class="form-label small fw-semibold">Phone</label><input type="text" name="phone" class="form-control form-control-sm" required></div>
+                    <div class="col-6"><label class="form-label small fw-semibold">Password</label><input type="password" name="password" class="form-control form-control-sm" minlength="6" required></div>
+                </div>
+                <button type="submit" class="btn btn-primary-brand btn-sm w-100">Create User</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="modern-card p-3">
+            <h6 class="fw-bold mb-3">Registered Accounts</h6>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Username</th><th>Full Name</th><th>Email / Phone</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td class="fw-bold">{{ u.username }}</td>
+                            <td class="small">{{ u.full_name }}</td>
+                            <td class="small">{{ u.email }}<div class="text-muted">{{ u.phone }}</div></td>
+                            <td><span class="badge bg-{{ 'primary' if u.role == 'ADMIN' else 'secondary' }}">{{ u.role }}</span></td>
+                            <td><span class="status-badge status-{{ 'available' if u.is_active_account else 'occupied' }}">{{ 'ACTIVE' if u.is_active_account else 'DISABLED' }}</span></td>
+                            <td>
+                                {% if u.id != current_user.id %}
+                                <div class="d-flex gap-1">
+                                    <form method="POST" class="d-inline">
+                                        <input type="hidden" name="action" value="toggle_active">
+                                        <input type="hidden" name="user_id" value="{{ u.id }}">
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2">{{ 'Disable' if u.is_active_account else 'Enable' }}</button>
+                                    </form>
+                                    <form method="POST" class="d-inline">
+                                        <input type="hidden" name="action" value="change_role">
+                                        <input type="hidden" name="user_id" value="{{ u.id }}">
+                                        <input type="hidden" name="role" value="{{ 'USER' if u.role == 'ADMIN' else 'ADMIN' }}">
+                                        <button type="submit" class="btn btn-outline-primary btn-sm py-0 px-2">Make {{ 'USER' if u.role == 'ADMIN' else 'ADMIN' }}</button>
+                                    </form>
+                                </div>
+                                {% else %}
+                                <span class="text-muted small">Current Session</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modern-card p-3">
+    <h6 class="fw-bold mb-2">Recent System Audit Logs</h6>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Timestamp</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
+            <tbody>
+                {% for log in audit_logs %}
+                <tr>
+                    <td class="small">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    <td class="fw-semibold small">{{ log.username }}</td>
+                    <td><code>{{ log.action }}</code></td>
+                    <td class="small">{{ log.entity_type }} ({{ log.entity_id }})</td>
+                    <td class="small">{{ log.details }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
